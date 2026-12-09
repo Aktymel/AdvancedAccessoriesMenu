@@ -107,7 +107,7 @@ namespace AdvancedAccessoriesMenu
             GUILayout.BeginHorizontal();
             GUILayout.Label(chaCtrl.fileParam.fullname);
             GUILayout.FlexibleSpace();
-            if (ConfigManagerBridge.Available && GUILayout.Button("s", GUILayout.Width(26))) ConfigManagerBridge.Open(AdvancedAccessoriesMenuPlugin.PluginDisplayName);
+            GuiTheme.SettingsButton(AdvancedAccessoriesMenuPlugin.PluginDisplayName);
             GUILayout.EndHorizontal();
             // The game shows accessories by fileStatus.showAccessory, which SetAccessoryState sets; its buttons have no on/off look
             _list.Draw(chaCtrl, (slot, show) => chaCtrl.SetAccessoryState(slot, show), () => { });

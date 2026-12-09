@@ -7,7 +7,7 @@
     <DebugType>embedded</DebugType>
     <RootNamespace>AdvancedAccessoriesMenu</RootNamespace>
 
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <AssemblyTitle>Advanced Accessories Menu</AssemblyTitle>
     <Product>Advanced Accessories Menu</Product>
     <Description>Short description</Description>
@@ -40,6 +40,6 @@
 
   <!-- Copies the built plugin into the game when its folder is set; turn off with -p:CopyToGame=false -->
   <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(CopyToGame)' != 'false' And '$(GamePath)' != '' And Exists('$(GamePath)\BepInEx\plugins')">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)\BepInEx\plugins" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)\BepInEx\plugins\my_plugins" />
   </Target>
 </Project>

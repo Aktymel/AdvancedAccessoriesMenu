@@ -48,6 +48,7 @@ Copy .dll into `BepInEx\plugins`.
 
 ## Changelog
 
+- 0.3.1 — Fixes for lower resolutions.
 - 0.3.0 — Copy groups to other outfits and window themes.
 - 0.2.0 — Hide feature and Advanced Loader integration.
 - 0.1.1 — Bug fix for KK / KKS.

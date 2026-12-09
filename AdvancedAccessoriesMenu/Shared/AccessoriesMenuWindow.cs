@@ -39,6 +39,15 @@ namespace AdvancedAccessoriesMenu
         private int _firstRow;
         private int _endRow;
         private float _viewHeight = 600;
+        private Rect _neededFor;
+        private float _neededHeight;
+        private bool _hovered;
+        private Rect _shownRect;
+        private string _loggedSize;
+        private float _windowHeight;
+        private float _listTop;
+        private float _belowList;
+        private float _listBottom;
         private int _hoveredSlot = -1;
         // A text field of the menu has the keyboard
         private bool _typing;
@@ -112,7 +121,31 @@ namespace AdvancedAccessoriesMenu
                 GUIUtility.keyboardControl = 0;
                 _typing = false;
             }
-            GUILayout.Window(WindowId, rect, DrawWindow, "Accessories menu", GUILayout.Width(rect.width), GUILayout.Height(rect.height));
+            if (rect != _neededFor)
+            {
+                _neededFor = rect;
+                _neededHeight = 0;
+            }
+            // Hover is taken from the Layout event so Layout and Repaint agree
+            var mouse = Event.current.mousePosition;
+            var hovered = _typing || rect.Contains(mouse) || (_hovered && _shownRect.Contains(mouse));
+            if (Event.current.type == EventType.Layout) _hovered = hovered;
+            var baseRect = rect;
+            Rect shown;
+            if (_hovered)
+            {
+                rect.height = Mathf.Max(rect.height, _neededHeight);
+                SetSizes(rect);
+                shown = GUILayout.Window(WindowId, rect, DrawWindow, "Accessories menu", GUILayout.Width(rect.width), GUILayout.Height(rect.height));
+                if (Event.current.type == EventType.Repaint && shown.height > rect.height + 0.5f) _neededHeight = Mathf.Ceil(shown.height);
+            }
+            else
+            {
+                SetSizes(rect);
+                shown = GUI.Window(WindowId, rect, DrawWindow, "Accessories menu");
+            }
+            _shownRect = rect;
+            if (Event.current.type == EventType.Repaint) LogSize(baseRect, shown);
             IMGUIUtils.EatInputInRect(rect);
             GuiTheme.End();
         }
@@ -123,7 +156,31 @@ namespace AdvancedAccessoriesMenu
             return GUILayout.TextField(text, options);
         }
 
+        private float _innerWidth;
+
+        private void SetSizes(Rect rect)
+        {
+            _windowHeight = rect.height;
+            _innerWidth = rect.width - GUI.skin.window.padding.horizontal;
+        }
+
+        [System.Diagnostics.Conditional("DEBUG")]
+        private void LogSize(Rect slotList, Rect shown)
+        {
+            var text = $"slot list {slotList} (GUI), {(_hovered ? "hovered" : "not hovered")}, window {shown}, needed height {_neededHeight}, list top {_listTop:0} below {_belowList:0}, GUI scale {GUI.matrix.m00:0.##}, screen {Screen.width}x{Screen.height}";
+            if (text == _loggedSize) return;
+            _loggedSize = text;
+            Diag.Log("Menu size: " + text);
+        }
+
         private void DrawWindow(int id)
+        {
+            GUILayout.BeginVertical(GUILayout.Width(_innerWidth));
+            DrawContent();
+            GUILayout.EndVertical();
+        }
+
+        private void DrawContent()
         {
             _typing = GUI.GetNameOfFocusedControl() == TextFieldName;
             GUILayout.BeginHorizontal();
@@ -134,7 +191,7 @@ namespace AdvancedAccessoriesMenu
                 _builtVersion = -1;
             }
             GUILayout.FlexibleSpace();
-            if (ConfigManagerBridge.Available && GUILayout.Button("s", GUILayout.Width(26))) ConfigManagerBridge.Open(AdvancedAccessoriesMenuPlugin.PluginDisplayName);
+            GuiTheme.SettingsButton(AdvancedAccessoriesMenuPlugin.PluginDisplayName);
             GUILayout.EndHorizontal();
             var warning = SlotMover.Warning;
             if (warning != null) GUILayout.Label(warning, _warningStyle);
@@ -162,11 +219,13 @@ namespace AdvancedAccessoriesMenu
                 _builtVersion = -1;
             }
 
+            if (Event.current.type == EventType.Repaint) _listTop = GUILayoutUtility.GetLastRect().yMax;
             DrawList(groups);
             DrawNativeButtons();
             if (_movingSlot >= 0) DrawSlotMove(groups);
             else if (_outfitNames != null) DrawOutfitCopy();
             else DrawEditor(groups);
+            if (Event.current.type == EventType.Repaint) _belowList = Mathf.Max(0, GUILayoutUtility.GetLastRect().yMax - _listBottom);
         }
 
         // With hundreds of slots only the rows in view are drawn; the rest is empty space of the same height.
@@ -182,7 +241,8 @@ namespace AdvancedAccessoriesMenu
             if (type == EventType.Repaint) _hoveredSlot = -1;
 
             // Long names are clipped instead of widening the list, so there's no horizontal scrollbar
-            _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
+            var maxHeight = Mathf.Max(60, _windowHeight - _listTop - _belowList - GUI.skin.window.padding.bottom - 6);
+            _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, _hovered ? GUI.skin.verticalScrollbar : GUIStyle.none, GUILayout.MaxHeight(maxHeight));
             if (type == EventType.Layout)
             {
                 _firstRow = Mathf.Clamp((int)(_scroll.y / RowHeight), 0, _rows.Count);
@@ -198,6 +258,7 @@ namespace AdvancedAccessoriesMenu
             {
                 var view = GUILayoutUtility.GetLastRect();
                 _viewHeight = view.height;
+                _listBottom = view.yMax;
                 // Rows at the edges reach out of the view, so the mouse must also be inside it
                 if (!view.Contains(Event.current.mousePosition)) _hoveredSlot = -1;
                 AccessoryHighlight.Show(_hoveredSlot);
@@ -247,11 +308,11 @@ namespace AdvancedAccessoriesMenu
         private void DrawNativeButtons()
         {
             GUILayout.BeginHorizontal();
-            if (NativeMenu.HidesCopy && GUILayout.Button("Copy")) NativeMenu.OpenCopy();
+            if (NativeMenu.HidesCopy && GUILayout.Button("Copy", GUILayout.MinWidth(0))) NativeMenu.OpenCopy();
             if (NativeMenu.CanAddSlots)
             {
-                if (GUILayout.Button("+1", GUILayout.Width(50))) NativeMenu.AddSlots(false);
-                if (GUILayout.Button("+10", GUILayout.Width(50))) NativeMenu.AddSlots(true);
+                if (GUILayout.Button("+1", GUILayout.MinWidth(0))) NativeMenu.AddSlots(false);
+                if (GUILayout.Button("+10", GUILayout.MinWidth(0))) NativeMenu.AddSlots(true);
             }
             else if (!AccessoriesApi.MoreAccessoriesInstalled)
             {
@@ -370,9 +431,9 @@ namespace AdvancedAccessoriesMenu
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Slots", GUILayout.Width(44));
-            _first = TextField(_first, GUILayout.Width(50));
+            _first = TextField(_first, GUILayout.MinWidth(24));
             GUILayout.Label("–", GUILayout.Width(14));
-            _last = TextField(_last, GUILayout.Width(50));
+            _last = TextField(_last, GUILayout.MinWidth(24));
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
@@ -381,7 +442,7 @@ namespace AdvancedAccessoriesMenu
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("To slot", GUILayout.Width(44));
-                _moveTo = TextField(_moveTo, GUILayout.Width(50));
+                _moveTo = TextField(_moveTo, GUILayout.MinWidth(24));
                 if (GUILayout.Button("Move", GUILayout.MinWidth(0))) MoveEdited(groups, false);
                 if (GUILayout.Button("Copy", GUILayout.MinWidth(0))) MoveEdited(groups, true);
                 GUILayout.EndHorizontal();

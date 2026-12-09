@@ -33,7 +33,7 @@ namespace AdvancedAccessoriesMenu
     {
         public const string GUID = "com.aktymel.advancedaccessoriesmenu";
         public const string PluginDisplayName = "Advanced Accessories Menu";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         internal static new ManualLogSource Logger;
 

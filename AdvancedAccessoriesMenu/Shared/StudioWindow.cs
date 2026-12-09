@@ -64,7 +64,7 @@ namespace AdvancedAccessoriesMenu
             GUILayout.BeginHorizontal();
             GUILayout.Label(ociChar == null ? "No character selected." : ociChar.charInfo.fileParam.fullname);
             GUILayout.FlexibleSpace();
-            if (ConfigManagerBridge.Available && GUILayout.Button("s", GUILayout.Width(26))) ConfigManagerBridge.Open(AdvancedAccessoriesMenuPlugin.PluginDisplayName);
+            GuiTheme.SettingsButton(AdvancedAccessoriesMenuPlugin.PluginDisplayName);
             if (GUILayout.Button("X", GUILayout.Width(26))) _switch.Value.OnNext(false);
             GUILayout.EndHorizontal();
 
